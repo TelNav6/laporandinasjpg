@@ -42,6 +42,8 @@
 
         .a4-export-mode table {
             flex: 1 1 auto !important;
+            table-layout: fixed !important;
+            width: 100% !important;
         }
     </style>
 </head>
@@ -113,11 +115,11 @@
 
         function createPhotoCardHTML(rowId, slotIndex) {
             return `
-                <div class="photo-card flex flex-col justify-between gap-2.5 p-2.5 border border-slate-200 rounded-lg bg-slate-50/50">
-                    <!-- Bagian Foto (Menyesuaikan Ruang Kosong A4 & Rata Tengah) -->
-                    <div class="flex-1 flex flex-col items-center justify-center gap-1.5">
-                        <div id="preview-container-${rowId}-${slotIndex}" class="hidden w-full flex-1 flex items-center justify-center">
-                            <img id="preview-${rowId}-${slotIndex}" class="report-photo max-w-[300px] max-h-48 w-auto h-auto mx-auto rounded shadow-sm object-contain border border-slate-200 bg-white" src="" alt="Dokumentasi">
+                <div class="photo-card flex flex-col justify-between gap-2 p-2.5 border border-slate-200 rounded-lg bg-slate-50/50 min-w-0 overflow-hidden">
+                    <!-- Bagian Foto (Terkunci di Dalam Wadah & Rata Tengah) -->
+                    <div class="flex flex-col items-center justify-center gap-1.5 w-full min-w-0">
+                        <div id="preview-container-${rowId}-${slotIndex}" class="photo-box hidden w-full h-44 flex items-center justify-center overflow-hidden">
+                            <img id="preview-${rowId}-${slotIndex}" class="report-photo max-w-full max-h-full w-auto h-auto mx-auto rounded shadow-sm object-contain bg-white" src="" alt="Dokumentasi">
                         </div>
                         <label class="no-print cursor-pointer bg-white hover:bg-slate-100 text-slate-600 text-xs font-medium py-1.5 px-3 rounded border border-slate-300 shadow-2xs transition text-center w-full">
                             <span>📷 Pilih / Ambil Foto</span>
@@ -126,7 +128,7 @@
                     </div>
 
                     <!-- Bagian Keterangan di Bawah Foto -->
-                    <div class="w-full">
+                    <div class="w-full min-w-0">
                         <textarea id="text-${rowId}-${slotIndex}" oninput="autoResizeTextarea(this)" class="w-full min-h-[55px] p-1.5 bg-white border border-slate-200 rounded focus:ring-1 focus:ring-blue-500 outline-none resize-y text-slate-700 text-sm text-center cell-text" placeholder="Isikan keterangan kegiatan..."></textarea>
                     </div>
                 </div>
@@ -146,9 +148,9 @@
                 <td class="p-2 text-center font-bold text-slate-700 row-number align-middle">
                     ${tbody.children.length + 1}
                 </td>
-                <td class="p-2.5 align-top">
+                <td class="p-2.5 align-middle">
                     <!-- 2 Kartu (Foto + Keterangan) Sejajar Kiri dan Kanan -->
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 w-full h-full">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 w-full">
                         ${createPhotoCardHTML(rowCount, 1)}
                         ${createPhotoCardHTML(rowCount, 2)}
                     </div>
@@ -200,7 +202,7 @@
             }
         }
 
-        // Helper menyiapkan tampilan A4 & menyesuaikan ukuran foto dengan ruang kosong halaman A4
+        // Helper menyiapkan tampilan A4 & menyesuaikan tinggi wadah foto dengan jumlah baris
         function prepareExportView() {
             const element = document.getElementById('reportArea');
 
@@ -221,26 +223,24 @@
 
             element.classList.add('a4-export-mode');
 
-            // Hitung tinggi foto otomatis berdasarkan jumlah baris agar mengisi ruang kosong A4 secara proporsional
+            // Sesuaikan tinggi kotak foto berdasarkan jumlah baris agar proporsional di 1 halaman A4
             const totalRows = Math.max(document.querySelectorAll('#tableBody tr').length, 1);
-            const a4PageHeight = 1123; // 297mm pada 96 DPI
-            const headerAndPadding = 185; // header judul + padding + thead
-            const availableHeightForRows = Math.max(a4PageHeight - headerAndPadding, 220);
-            const perRowHeight = availableHeightForRows / totalRows;
-            // Sisakan ruang untuk keterangan dan padding kartu (~75px), lalu batasi agar tidak kebesaran
-            const dynamicPhotoMaxH = Math.max(120, Math.min(Math.floor(perRowHeight - 75), 620));
-            const dynamicPhotoMaxW = totalRows === 1 ? 360 : (totalRows === 2 ? 320 : 260);
+            let boxHeightPx = 176; // default 2 baris (h-44)
+            if (totalRows === 1) {
+                boxHeightPx = 360; // 1 baris lebih lega mengisi halaman A4
+            } else if (totalRows === 2) {
+                boxHeightPx = 220; // 2 baris proporsional
+            } else if (totalRows === 3) {
+                boxHeightPx = 145; // 3 baris muat nyaman di A4
+            } else {
+                boxHeightPx = Math.max(115, Math.floor(620 / totalRows));
+            }
 
-            const photos = document.querySelectorAll('.report-photo');
-            const prevPhotoStyles = [];
-            photos.forEach(img => {
-                prevPhotoStyles.push({
-                    img,
-                    maxHeight: img.style.maxHeight,
-                    maxWidth: img.style.maxWidth
-                });
-                img.style.maxHeight = dynamicPhotoMaxH + 'px';
-                img.style.maxWidth = dynamicPhotoMaxW + 'px';
+            const boxes = document.querySelectorAll('.photo-box');
+            const prevBoxHeights = [];
+            boxes.forEach(box => {
+                prevBoxHeights.push({ box, height: box.style.height });
+                box.style.height = boxHeightPx + 'px';
             });
 
             return function restoreView() {
@@ -250,9 +250,8 @@
                     item.ta.style.display = '';
                     item.div.remove();
                 });
-                prevPhotoStyles.forEach(item => {
-                    item.img.style.maxHeight = item.maxHeight;
-                    item.img.style.maxWidth = item.maxWidth;
+                prevBoxHeights.forEach(item => {
+                    item.box.style.height = item.height;
                 });
             };
         }
