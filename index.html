@@ -68,9 +68,8 @@
             <table class="w-full border-collapse border border-slate-300 text-sm">
                 <thead>
                     <tr class="bg-slate-100 text-slate-700 uppercase text-xs tracking-wider">
-                        <th class="p-2.5 w-[8%] text-center">NO</th>
-                        <th class="p-2.5 w-[55%] text-center">DOKUMENTASI</th>
-                        <th class="p-2.5 w-[30%] text-center">KETERANGAN</th>
+                        <th class="p-2.5 w-[7%] text-center">NO</th>
+                        <th class="p-2.5 w-[86%] text-center">DOKUMENTASI & KETERANGAN</th>
                         <th class="p-2.5 w-[7%] text-center no-print">AKSI</th>
                     </tr>
                 </thead>
@@ -109,6 +108,28 @@
             textarea.style.height = (textarea.scrollHeight) + 'px';
         }
 
+        function createPhotoCardHTML(rowId, slotIndex) {
+            return `
+                <div class="flex flex-col justify-between gap-2.5 p-3 border border-slate-200 rounded-lg bg-slate-50/50">
+                    <!-- Bagian Foto -->
+                    <div class="flex flex-col items-center gap-2">
+                        <div id="preview-container-${rowId}-${slotIndex}" class="hidden w-full flex justify-center">
+                            <img id="preview-${rowId}-${slotIndex}" class="h-52 w-full rounded shadow-sm object-cover border border-slate-200" src="" alt="Dokumentasi ${slotIndex}">
+                        </div>
+                        <label class="no-print cursor-pointer bg-white hover:bg-slate-100 text-slate-600 text-xs font-medium py-2 px-3 rounded border border-slate-300 shadow-2xs transition text-center w-full">
+                            <span>📷 Pilih / Ambil Foto ${slotIndex}</span>
+                            <input type="file" accept="image/*" class="hidden" onchange="handleImageUpload(event, ${rowId}, ${slotIndex})">
+                        </label>
+                    </div>
+
+                    <!-- Bagian Keterangan di Bawah Foto -->
+                    <div class="w-full">
+                        <textarea id="text-${rowId}-${slotIndex}" oninput="autoResizeTextarea(this)" class="w-full min-h-[75px] p-2 bg-white border border-slate-200 rounded focus:ring-1 focus:ring-blue-500 outline-none resize-y text-slate-700 text-sm cell-text" placeholder="Isikan keterangan foto ${slotIndex}..."></textarea>
+                    </div>
+                </div>
+            `;
+        }
+
         function addRow() {
             rowCount++;
             const tbody = document.getElementById('tableBody');
@@ -122,36 +143,12 @@
                 <td class="p-2.5 text-center font-bold text-slate-700 row-number align-middle">
                     ${tbody.children.length + 1}
                 </td>
-                <td class="p-2.5 align-middle">
-                    <!-- Grid 2 Kolom Sejajar Ke Samping -->
-                    <div class="grid grid-cols-2 gap-2.5 w-full">
-                        
-                        <!-- Slot Foto 1 (Kiri) -->
-                        <div class="flex flex-col items-center justify-center gap-2">
-                            <div id="preview-container-${rowCount}-1" class="hidden w-full flex justify-center">
-                                <img id="preview-${rowCount}-1" class="h-44 w-full rounded shadow-sm object-cover border border-slate-200" src="" alt="Dokumentasi 1">
-                            </div>
-                            <label class="no-print cursor-pointer bg-slate-100 hover:bg-slate-200 text-slate-600 text-xs py-1.5 px-2 rounded border border-slate-300 transition text-center w-full">
-                                <span>📷 Foto 1</span>
-                                <input type="file" accept="image/*" class="hidden" onchange="handleImageUpload(event, ${rowCount}, 1)">
-                            </label>
-                        </div>
-
-                        <!-- Slot Foto 2 (Kanan) -->
-                        <div class="flex flex-col items-center justify-center gap-2">
-                            <div id="preview-container-${rowCount}-2" class="hidden w-full flex justify-center">
-                                <img id="preview-${rowCount}-2" class="h-44 w-full rounded shadow-sm object-cover border border-slate-200" src="" alt="Dokumentasi 2">
-                            </div>
-                            <label class="no-print cursor-pointer bg-slate-100 hover:bg-slate-200 text-slate-600 text-xs py-1.5 px-2 rounded border border-slate-300 transition text-center w-full">
-                                <span>📷 Foto 2</span>
-                                <input type="file" accept="image/*" class="hidden" onchange="handleImageUpload(event, ${rowCount}, 2)">
-                            </label>
-                        </div>
-
+                <td class="p-3 align-top">
+                    <!-- 2 Kartu (Foto + Keterangan) Sejajar Kiri dan Kanan -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 w-full">
+                        ${createPhotoCardHTML(rowCount, 1)}
+                        ${createPhotoCardHTML(rowCount, 2)}
                     </div>
-                </td>
-                <td class="p-2.5 align-middle">
-                    <textarea id="text-${rowCount}" oninput="autoResizeTextarea(this)" class="w-full min-h-[100px] p-2 border border-slate-200 rounded focus:ring-1 focus:ring-blue-500 outline-none resize-y text-slate-700 text-sm cell-text" placeholder="Isikan keterangan kegiatan..."></textarea>
                 </td>
                 <td class="p-2.5 text-center align-middle no-print">
                     <button onclick="deleteRow(${rowCount})" class="text-red-500 hover:text-red-700 p-1 rounded" title="Hapus">
@@ -209,13 +206,13 @@
             const noPrintElements = document.querySelectorAll('.no-print');
             noPrintElements.forEach(el => el.style.display = 'none');
 
-            // 2. Ubah textarea menjadi elemen div biasa
+            // 2. Ubah setiap textarea menjadi elemen div biasa agar rapi saat dicetak
             const textareas = document.querySelectorAll('textarea');
             const createdDivs = [];
             textareas.forEach(ta => {
                 const div = document.createElement('div');
-                div.className = 'text-slate-700 text-sm cell-text w-full p-1';
-                div.style.minHeight = '80px';
+                div.className = 'text-slate-700 text-sm cell-text w-full pt-1 text-left';
+                div.style.minHeight = '40px';
                 div.innerText = ta.value || '-';
                 ta.style.display = 'none';
                 ta.parentNode.appendChild(div);
