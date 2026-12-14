@@ -25,16 +25,23 @@
             text-align: center !important;
         }
 
-        /* Mode Cetak Ekspor A4 (Lebar 794px ≈ 210mm pada 96 DPI) */
+        /* Mode Cetak Ekspor A4 (Lebar 794px, Tinggi Rasio A4 1123px) */
         .a4-export-mode {
             width: 794px !important;
             max-width: 794px !important;
             min-width: 794px !important;
+            min-height: 1123px !important;
             margin: 0 auto !important;
             background-color: #ffffff !important;
             padding: 32px 36px !important;
             box-shadow: none !important;
             border: none !important;
+            display: flex !important;
+            flex-direction: column !important;
+        }
+
+        .a4-export-mode table {
+            flex: 1 1 auto !important;
         }
     </style>
 </head>
@@ -106,11 +113,11 @@
 
         function createPhotoCardHTML(rowId, slotIndex) {
             return `
-                <div class="flex flex-col justify-between gap-2.5 p-2.5 border border-slate-200 rounded-lg bg-slate-50/50">
-                    <!-- Bagian Foto (Lebih Kecil & Rata Tengah) -->
-                    <div class="flex flex-col items-center justify-center gap-1.5">
-                        <div id="preview-container-${rowId}-${slotIndex}" class="hidden w-full flex justify-center">
-                            <img id="preview-${rowId}-${slotIndex}" class="max-w-[150px] max-h-36 w-auto h-auto mx-auto rounded shadow-sm object-contain border border-slate-200 bg-white" src="" alt="Dokumentasi">
+                <div class="photo-card flex flex-col justify-between gap-2.5 p-2.5 border border-slate-200 rounded-lg bg-slate-50/50">
+                    <!-- Bagian Foto (Menyesuaikan Ruang Kosong A4 & Rata Tengah) -->
+                    <div class="flex-1 flex flex-col items-center justify-center gap-1.5">
+                        <div id="preview-container-${rowId}-${slotIndex}" class="hidden w-full flex-1 flex items-center justify-center">
+                            <img id="preview-${rowId}-${slotIndex}" class="report-photo max-w-[300px] max-h-48 w-auto h-auto mx-auto rounded shadow-sm object-contain border border-slate-200 bg-white" src="" alt="Dokumentasi">
                         </div>
                         <label class="no-print cursor-pointer bg-white hover:bg-slate-100 text-slate-600 text-xs font-medium py-1.5 px-3 rounded border border-slate-300 shadow-2xs transition text-center w-full">
                             <span>📷 Pilih / Ambil Foto</span>
@@ -141,7 +148,7 @@
                 </td>
                 <td class="p-2.5 align-top">
                     <!-- 2 Kartu (Foto + Keterangan) Sejajar Kiri dan Kanan -->
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 w-full">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 w-full h-full">
                         ${createPhotoCardHTML(rowCount, 1)}
                         ${createPhotoCardHTML(rowCount, 2)}
                     </div>
@@ -193,7 +200,7 @@
             }
         }
 
-        // Helper menyiapkan tampilan A4 bersih sebelum render JPG / PDF
+        // Helper menyiapkan tampilan A4 & menyesuaikan ukuran foto dengan ruang kosong halaman A4
         function prepareExportView() {
             const element = document.getElementById('reportArea');
 
@@ -214,12 +221,38 @@
 
             element.classList.add('a4-export-mode');
 
+            // Hitung tinggi foto otomatis berdasarkan jumlah baris agar mengisi ruang kosong A4 secara proporsional
+            const totalRows = Math.max(document.querySelectorAll('#tableBody tr').length, 1);
+            const a4PageHeight = 1123; // 297mm pada 96 DPI
+            const headerAndPadding = 185; // header judul + padding + thead
+            const availableHeightForRows = Math.max(a4PageHeight - headerAndPadding, 220);
+            const perRowHeight = availableHeightForRows / totalRows;
+            // Sisakan ruang untuk keterangan dan padding kartu (~75px), lalu batasi agar tidak kebesaran
+            const dynamicPhotoMaxH = Math.max(120, Math.min(Math.floor(perRowHeight - 75), 620));
+            const dynamicPhotoMaxW = totalRows === 1 ? 360 : (totalRows === 2 ? 320 : 260);
+
+            const photos = document.querySelectorAll('.report-photo');
+            const prevPhotoStyles = [];
+            photos.forEach(img => {
+                prevPhotoStyles.push({
+                    img,
+                    maxHeight: img.style.maxHeight,
+                    maxWidth: img.style.maxWidth
+                });
+                img.style.maxHeight = dynamicPhotoMaxH + 'px';
+                img.style.maxWidth = dynamicPhotoMaxW + 'px';
+            });
+
             return function restoreView() {
                 element.classList.remove('a4-export-mode');
                 noPrintElements.forEach(el => el.style.display = '');
                 createdDivs.forEach(item => {
                     item.ta.style.display = '';
                     item.div.remove();
+                });
+                prevPhotoStyles.forEach(item => {
+                    item.img.style.maxHeight = item.maxHeight;
+                    item.img.style.maxWidth = item.maxWidth;
                 });
             };
         }
@@ -236,8 +269,6 @@
                 logging: false,
                 windowWidth: 794
             }).then(canvas => {
-                // Membuat kanvas dengan rasio lebar:tinggi A4 (210 : 297)
-                // Jika tinggi konten lebih pendek dari 1 halaman A4, diberi ruang putih di bawah agar pas 1 lembar A4
                 const a4Ratio = 297 / 210;
                 const targetWidth = canvas.width;
                 const minA4Height = Math.round(targetWidth * a4Ratio);
@@ -288,11 +319,9 @@
                 let heightLeft = imgHeight;
                 let position = margin;
 
-                // Halaman pertama A4 (berlaku untuk 1, 2, maupun 3 baris)
                 pdf.addImage(imgData, 'JPEG', margin, position, imgWidth, imgHeight);
                 heightLeft -= usableHeight;
 
-                // Jika baris lebih banyak dan melebihi 1 halaman A4, lanjut ke halaman A4 berikutnya
                 while (heightLeft > 0) {
                     position = heightLeft - imgHeight + margin;
                     pdf.addPage('a4', 'p');
