@@ -25,25 +25,36 @@
             text-align: center !important;
         }
 
-        /* Mode Cetak Ekspor A4 (Lebar 794px, Tinggi Rasio A4 1123px) */
+        /* Mode Cetak Ekspor A4 (Lebar 794px ≈ 210mm) */
         .a4-export-mode {
             width: 794px !important;
             max-width: 794px !important;
             min-width: 794px !important;
-            min-height: 1123px !important;
             margin: 0 auto !important;
             background-color: #ffffff !important;
-            padding: 32px 36px !important;
+            padding: 28px 34px !important;
             box-shadow: none !important;
             border: none !important;
-            display: flex !important;
-            flex-direction: column !important;
+            display: block !important;
         }
 
         .a4-export-mode table {
-            flex: 1 1 auto !important;
             table-layout: fixed !important;
             width: 100% !important;
+        }
+
+        /* Paksa 2 kolom sejajar ke samping saat ekspor */
+        .a4-export-mode .photo-pair {
+            display: table !important;
+            width: 100% !important;
+            table-layout: fixed !important;
+            border-spacing: 10px 0 !important;
+        }
+
+        .a4-export-mode .photo-card {
+            display: table-cell !important;
+            width: 50% !important;
+            vertical-align: top !important;
         }
     </style>
 </head>
@@ -115,10 +126,10 @@
 
         function createPhotoCardHTML(rowId, slotIndex) {
             return `
-                <div class="photo-card flex flex-col justify-between gap-2 p-2.5 border border-slate-200 rounded-lg bg-slate-50/50 min-w-0 overflow-hidden">
-                    <!-- Bagian Foto (Terkunci di Dalam Wadah & Rata Tengah) -->
-                    <div class="flex flex-col items-center justify-center gap-1.5 w-full min-w-0">
-                        <div id="preview-container-${rowId}-${slotIndex}" class="photo-box hidden w-full h-44 flex items-center justify-center overflow-hidden">
+                <div class="photo-card flex flex-col justify-between gap-2 p-2.5 border border-slate-200 rounded-lg bg-slate-50/50 min-w-0">
+                    <!-- Bagian Foto (Menyesuaikan Ruang Kosong & Rata Tengah) -->
+                    <div class="flex flex-col items-center justify-center gap-1.5 w-full">
+                        <div id="preview-container-${rowId}-${slotIndex}" class="photo-box hidden w-full flex items-center justify-center">
                             <img id="preview-${rowId}-${slotIndex}" class="report-photo max-w-full max-h-full w-auto h-auto mx-auto rounded shadow-sm object-contain bg-white" src="" alt="Dokumentasi">
                         </div>
                         <label class="no-print cursor-pointer bg-white hover:bg-slate-100 text-slate-600 text-xs font-medium py-1.5 px-3 rounded border border-slate-300 shadow-2xs transition text-center w-full">
@@ -128,7 +139,7 @@
                     </div>
 
                     <!-- Bagian Keterangan di Bawah Foto -->
-                    <div class="w-full min-w-0">
+                    <div class="w-full mt-2">
                         <textarea id="text-${rowId}-${slotIndex}" oninput="autoResizeTextarea(this)" class="w-full min-h-[55px] p-1.5 bg-white border border-slate-200 rounded focus:ring-1 focus:ring-blue-500 outline-none resize-y text-slate-700 text-sm text-center cell-text" placeholder="Isikan keterangan kegiatan..."></textarea>
                     </div>
                 </div>
@@ -150,7 +161,7 @@
                 </td>
                 <td class="p-2.5 align-middle">
                     <!-- 2 Kartu (Foto + Keterangan) Sejajar Kiri dan Kanan -->
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 w-full">
+                    <div class="photo-pair grid grid-cols-1 sm:grid-cols-2 gap-3 w-full">
                         ${createPhotoCardHTML(rowCount, 1)}
                         ${createPhotoCardHTML(rowCount, 2)}
                     </div>
@@ -202,7 +213,7 @@
             }
         }
 
-        // Helper menyiapkan tampilan A4 & menyesuaikan tinggi wadah foto dengan jumlah baris
+        // Menyiapkan tampilan A4 & menyesuaikan tinggi foto berdasarkan jumlah baris
         function prepareExportView() {
             const element = document.getElementById('reportArea');
 
@@ -213,8 +224,7 @@
             const createdDivs = [];
             textareas.forEach(ta => {
                 const div = document.createElement('div');
-                div.className = 'text-slate-700 text-sm cell-text w-full pt-0.5 text-center';
-                div.style.minHeight = '24px';
+                div.className = 'text-slate-700 text-sm cell-text w-full pt-1 text-center';
                 div.innerText = ta.value || '-';
                 ta.style.display = 'none';
                 ta.parentNode.appendChild(div);
@@ -223,17 +233,17 @@
 
             element.classList.add('a4-export-mode');
 
-            // Sesuaikan tinggi kotak foto berdasarkan jumlah baris agar proporsional di 1 halaman A4
+            // Sesuaikan tinggi area foto agar memenuhi ruang kosong pada 1 halaman A4
             const totalRows = Math.max(document.querySelectorAll('#tableBody tr').length, 1);
-            let boxHeightPx = 176; // default 2 baris (h-44)
+            let boxHeightPx = 210;
             if (totalRows === 1) {
-                boxHeightPx = 360; // 1 baris lebih lega mengisi halaman A4
+                boxHeightPx = 420; // 1 baris: foto lebih lega memenuhi ruang kosong A4
             } else if (totalRows === 2) {
-                boxHeightPx = 220; // 2 baris proporsional
+                boxHeightPx = 225; // 2 baris: seimbang di 1 lembar A4
             } else if (totalRows === 3) {
-                boxHeightPx = 145; // 3 baris muat nyaman di A4
+                boxHeightPx = 145; // 3 baris: muat rapi di 1 lembar A4
             } else {
-                boxHeightPx = Math.max(115, Math.floor(620 / totalRows));
+                boxHeightPx = 120;
             }
 
             const boxes = document.querySelectorAll('.photo-box');
@@ -256,7 +266,7 @@
             };
         }
 
-        // --- FUNGSI SIMPAN JPG (Format Proporsional A4) ---
+        // --- FUNGSI SIMPAN JPG ---
         function exportToJPG() {
             const element = document.getElementById('reportArea');
             const restoreView = prepareExportView();
@@ -268,29 +278,15 @@
                 logging: false,
                 windowWidth: 794
             }).then(canvas => {
-                const a4Ratio = 297 / 210;
-                const targetWidth = canvas.width;
-                const minA4Height = Math.round(targetWidth * a4Ratio);
-                const finalHeight = Math.max(canvas.height, minA4Height);
-
-                const a4Canvas = document.createElement('canvas');
-                a4Canvas.width = targetWidth;
-                a4Canvas.height = finalHeight;
-
-                const ctx = a4Canvas.getContext('2d');
-                ctx.fillStyle = '#ffffff';
-                ctx.fillRect(0, 0, a4Canvas.width, a4Canvas.height);
-                ctx.drawImage(canvas, 0, 0);
-
                 const link = document.createElement('a');
                 link.download = 'Laporan_Kegiatan_A4.jpg';
-                link.href = a4Canvas.toDataURL('image/jpeg', 0.95);
+                link.href = canvas.toDataURL('image/jpeg', 0.95);
                 link.click();
                 restoreView();
             });
         }
 
-        // --- FUNGSI SAVE AS PDF (Otomatis Ukuran A4) ---
+        // --- FUNGSI SAVE AS PDF (Pas 1 Halaman A4 untuk 1-3 Baris) ---
         function exportToPDF() {
             const element = document.getElementById('reportArea');
             const restoreView = prepareExportView();
@@ -311,23 +307,20 @@
                 const usableWidth = pageWidth - margin * 2;
                 const usableHeight = pageHeight - margin * 2;
 
-                const imgWidth = usableWidth;
-                const imgHeight = (canvas.height * imgWidth) / canvas.width;
-                const imgData = canvas.toDataURL('image/jpeg', 0.95);
+                let imgWidth = usableWidth;
+                let imgHeight = (canvas.height * imgWidth) / canvas.width;
 
-                let heightLeft = imgHeight;
-                let position = margin;
-
-                pdf.addImage(imgData, 'JPEG', margin, position, imgWidth, imgHeight);
-                heightLeft -= usableHeight;
-
-                while (heightLeft > 0) {
-                    position = heightLeft - imgHeight + margin;
-                    pdf.addPage('a4', 'p');
-                    pdf.addImage(imgData, 'JPEG', margin, position, imgWidth, imgHeight);
-                    heightLeft -= usableHeight;
+                // Jika tinggi gambar sedikit melebihi 1 halaman A4 (misalnya 1-3 baris), kecilkan skalanya agar pas 1 halaman A4
+                if (imgHeight > usableHeight) {
+                    const ratio = usableHeight / imgHeight;
+                    imgHeight = usableHeight;
+                    imgWidth = imgWidth * ratio;
                 }
 
+                const xOffset = margin + (usableWidth - imgWidth) / 2;
+                const imgData = canvas.toDataURL('image/jpeg', 0.95);
+
+                pdf.addImage(imgData, 'JPEG', xOffset, margin, imgWidth, imgHeight);
                 pdf.save('Laporan_Kegiatan_A4.pdf');
                 restoreView();
             });
