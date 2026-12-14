@@ -120,10 +120,10 @@
         function createPhotoCardHTML(rowId, slotIndex) {
             return `
                 <div class="flex flex-col justify-between gap-2.5 p-3 border border-slate-200 rounded-lg bg-slate-50/50">
-                    <!-- Bagian Foto (Mengikuti Rasio Asli) -->
+                    <!-- Bagian Foto (Ukuran Kecil & Rata Tengah) -->
                     <div class="flex flex-col items-center justify-center gap-2">
                         <div id="preview-container-${rowId}-${slotIndex}" class="hidden w-full flex justify-center">
-                            <img id="preview-${rowId}-${slotIndex}" class="w-full h-auto max-h-96 rounded shadow-sm object-contain border border-slate-200 bg-white" src="" alt="Dokumentasi">
+                            <img id="preview-${rowId}-${slotIndex}" class="max-w-[220px] max-h-48 w-auto h-auto mx-auto rounded shadow-sm object-contain border border-slate-200 bg-white" src="" alt="Dokumentasi">
                         </div>
                         <label class="no-print cursor-pointer bg-white hover:bg-slate-100 text-slate-600 text-xs font-medium py-2 px-3 rounded border border-slate-300 shadow-2xs transition text-center w-full">
                             <span>📷 Pilih / Ambil Foto</span>
