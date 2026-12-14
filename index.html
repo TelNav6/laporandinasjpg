@@ -11,9 +11,9 @@
     <!-- Library jsPDF untuk Save as PDF -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
     <style>
-        /* Penguncian Garis Tabel Rapi & Bebas Terpotong */
+        /* Penguncian Garis Tabel Lebih Tebal, Rapi & Bebas Terpotong */
         table, th, td {
-            border: 1px solid #cbd5e1 !important;
+            border: 2px solid #94a3b8 !important;
             border-collapse: collapse !important;
             box-sizing: border-box !important;
         }
@@ -237,11 +237,11 @@
             const totalRows = Math.max(document.querySelectorAll('#tableBody tr').length, 1);
             let boxHeightPx = 210;
             if (totalRows === 1) {
-                boxHeightPx = 420; // 1 baris: foto lebih lega memenuhi ruang kosong A4
+                boxHeightPx = 420;
             } else if (totalRows === 2) {
-                boxHeightPx = 225; // 2 baris: seimbang di 1 lembar A4
+                boxHeightPx = 225;
             } else if (totalRows === 3) {
-                boxHeightPx = 145; // 3 baris: muat rapi di 1 lembar A4
+                boxHeightPx = 145;
             } else {
                 boxHeightPx = 120;
             }
@@ -254,77 +254,4 @@
             });
 
             return function restoreView() {
-                element.classList.remove('a4-export-mode');
-                noPrintElements.forEach(el => el.style.display = '');
-                createdDivs.forEach(item => {
-                    item.ta.style.display = '';
-                    item.div.remove();
-                });
-                prevBoxHeights.forEach(item => {
-                    item.box.style.height = item.height;
-                });
-            };
-        }
-
-        // --- FUNGSI SIMPAN JPG ---
-        function exportToJPG() {
-            const element = document.getElementById('reportArea');
-            const restoreView = prepareExportView();
-
-            html2canvas(element, {
-                scale: 2,
-                useCORS: true,
-                backgroundColor: '#ffffff',
-                logging: false,
-                windowWidth: 794
-            }).then(canvas => {
-                const link = document.createElement('a');
-                link.download = 'Laporan_Kegiatan_A4.jpg';
-                link.href = canvas.toDataURL('image/jpeg', 0.95);
-                link.click();
-                restoreView();
-            });
-        }
-
-        // --- FUNGSI SAVE AS PDF (Pas 1 Halaman A4 untuk 1-3 Baris) ---
-        function exportToPDF() {
-            const element = document.getElementById('reportArea');
-            const restoreView = prepareExportView();
-
-            html2canvas(element, {
-                scale: 2,
-                useCORS: true,
-                backgroundColor: '#ffffff',
-                logging: false,
-                windowWidth: 794
-            }).then(canvas => {
-                const { jsPDF } = window.jspdf;
-                const pdf = new jsPDF('p', 'mm', 'a4');
-
-                const pageWidth = pdf.internal.pageSize.getWidth();   // 210 mm
-                const pageHeight = pdf.internal.pageSize.getHeight(); // 297 mm
-                const margin = 10; // mm
-                const usableWidth = pageWidth - margin * 2;
-                const usableHeight = pageHeight - margin * 2;
-
-                let imgWidth = usableWidth;
-                let imgHeight = (canvas.height * imgWidth) / canvas.width;
-
-                // Jika tinggi gambar sedikit melebihi 1 halaman A4 (misalnya 1-3 baris), kecilkan skalanya agar pas 1 halaman A4
-                if (imgHeight > usableHeight) {
-                    const ratio = usableHeight / imgHeight;
-                    imgHeight = usableHeight;
-                    imgWidth = imgWidth * ratio;
-                }
-
-                const xOffset = margin + (usableWidth - imgWidth) / 2;
-                const imgData = canvas.toDataURL('image/jpeg', 0.95);
-
-                pdf.addImage(imgData, 'JPEG', xOffset, margin, imgWidth, imgHeight);
-                pdf.save('Laporan_Kegiatan_A4.pdf');
-                restoreView();
-            });
-        }
-    </script>
-</body>
-</html>
+                element.classList
