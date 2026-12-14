@@ -119,10 +119,10 @@
         function createPhotoCardHTML(rowId, slotIndex) {
             return `
                 <div class="flex flex-col justify-between gap-2.5 p-3 border border-slate-200 rounded-lg bg-slate-50/50">
-                    <!-- Bagian Foto -->
-                    <div class="flex flex-col items-center gap-2">
+                    <!-- Bagian Foto (Mengikuti Rasio Asli) -->
+                    <div class="flex flex-col items-center justify-center gap-2">
                         <div id="preview-container-${rowId}-${slotIndex}" class="hidden w-full flex justify-center">
-                            <img id="preview-${rowId}-${slotIndex}" class="h-52 w-full rounded shadow-sm object-cover border border-slate-200" src="" alt="Dokumentasi ${slotIndex}">
+                            <img id="preview-${rowId}-${slotIndex}" class="w-full h-auto max-h-96 rounded shadow-sm object-contain border border-slate-200 bg-white" src="" alt="Dokumentasi ${slotIndex}">
                         </div>
                         <label class="no-print cursor-pointer bg-white hover:bg-slate-100 text-slate-600 text-xs font-medium py-2 px-3 rounded border border-slate-300 shadow-2xs transition text-center w-full">
                             <span>📷 Pilih / Ambil Foto ${slotIndex}</span>
@@ -273,32 +273,3 @@
                 const pdf = new jsPDF('p', 'mm', 'a4');
 
                 const pageWidth = pdf.internal.pageSize.getWidth();
-                const pageHeight = pdf.internal.pageSize.getHeight();
-                const margin = 10; // mm
-                const usableWidth = pageWidth - margin * 2;
-                const usableHeight = pageHeight - margin * 2;
-
-                const imgWidth = usableWidth;
-                const imgHeight = (canvas.height * imgWidth) / canvas.width;
-                const imgData = canvas.toDataURL('image/jpeg', 0.95);
-
-                let heightLeft = imgHeight;
-                let position = margin;
-
-                pdf.addImage(imgData, 'JPEG', margin, position, imgWidth, imgHeight);
-                heightLeft -= usableHeight;
-
-                while (heightLeft > 0) {
-                    position = heightLeft - imgHeight + margin;
-                    pdf.addPage();
-                    pdf.addImage(imgData, 'JPEG', margin, position, imgWidth, imgHeight);
-                    heightLeft -= usableHeight;
-                }
-
-                pdf.save('Laporan_Kegiatan.pdf');
-                restoreView();
-            });
-        }
-    </script>
-</body>
-</html>
