@@ -86,11 +86,6 @@
                     <!-- Baris ditambahkan dinamis -->
                 </tbody>
             </table>
-
-            <!-- Footer Tanggal -->
-            <div class="mt-8 pt-4 border-t border-slate-200 text-right text-xs text-slate-400">
-                <p id="printDate"></p>
-            </div>
         </div>
     </div>
 
@@ -100,17 +95,7 @@
         document.addEventListener('DOMContentLoaded', function() {
             addRow();
             addRow();
-            setPrintDate();
         });
-
-        function setPrintDate() {
-            const now = new Date();
-            const options = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit' };
-            const dateElement = document.getElementById('printDate');
-            if (dateElement) {
-                dateElement.innerText = 'Dicetak pada: ' + now.toLocaleDateString('id-ID', options);
-            }
-        }
 
         function autoResizeTextarea(textarea) {
             textarea.style.height = 'auto';
@@ -119,13 +104,13 @@
 
         function createPhotoCardHTML(rowId, slotIndex) {
             return `
-                <div class="flex flex-col justify-between gap-2.5 p-3 border border-slate-200 rounded-lg bg-slate-50/50">
-                    <!-- Bagian Foto (Ukuran Kecil & Rata Tengah) -->
-                    <div class="flex flex-col items-center justify-center gap-2">
+                <div class="flex flex-col justify-between gap-2.5 p-2.5 border border-slate-200 rounded-lg bg-slate-50/50">
+                    <!-- Bagian Foto (Lebih Kecil & Rata Tengah) -->
+                    <div class="flex flex-col items-center justify-center gap-1.5">
                         <div id="preview-container-${rowId}-${slotIndex}" class="hidden w-full flex justify-center">
-                            <img id="preview-${rowId}-${slotIndex}" class="max-w-[220px] max-h-48 w-auto h-auto mx-auto rounded shadow-sm object-contain border border-slate-200 bg-white" src="" alt="Dokumentasi">
+                            <img id="preview-${rowId}-${slotIndex}" class="max-w-[150px] max-h-36 w-auto h-auto mx-auto rounded shadow-sm object-contain border border-slate-200 bg-white" src="" alt="Dokumentasi">
                         </div>
-                        <label class="no-print cursor-pointer bg-white hover:bg-slate-100 text-slate-600 text-xs font-medium py-2 px-3 rounded border border-slate-300 shadow-2xs transition text-center w-full">
+                        <label class="no-print cursor-pointer bg-white hover:bg-slate-100 text-slate-600 text-xs font-medium py-1.5 px-3 rounded border border-slate-300 shadow-2xs transition text-center w-full">
                             <span>📷 Pilih / Ambil Foto</span>
                             <input type="file" accept="image/*" class="hidden" onchange="handleImageUpload(event, ${rowId}, ${slotIndex})">
                         </label>
@@ -133,7 +118,7 @@
 
                     <!-- Bagian Keterangan di Bawah Foto -->
                     <div class="w-full">
-                        <textarea id="text-${rowId}-${slotIndex}" oninput="autoResizeTextarea(this)" class="w-full min-h-[75px] p-2 bg-white border border-slate-200 rounded focus:ring-1 focus:ring-blue-500 outline-none resize-y text-slate-700 text-sm text-center cell-text" placeholder="Isikan keterangan kegiatan..."></textarea>
+                        <textarea id="text-${rowId}-${slotIndex}" oninput="autoResizeTextarea(this)" class="w-full min-h-[55px] p-1.5 bg-white border border-slate-200 rounded focus:ring-1 focus:ring-blue-500 outline-none resize-y text-slate-700 text-sm text-center cell-text" placeholder="Isikan keterangan kegiatan..."></textarea>
                     </div>
                 </div>
             `;
@@ -149,17 +134,17 @@
             tr.id = `row-${rowCount}`;
 
             tr.innerHTML = `
-                <td class="p-2.5 text-center font-bold text-slate-700 row-number align-middle">
+                <td class="p-2 text-center font-bold text-slate-700 row-number align-middle">
                     ${tbody.children.length + 1}
                 </td>
-                <td class="p-3 align-top">
+                <td class="p-2.5 align-top">
                     <!-- 2 Kartu (Foto + Keterangan) Sejajar Kiri dan Kanan -->
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 w-full">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 w-full">
                         ${createPhotoCardHTML(rowCount, 1)}
                         ${createPhotoCardHTML(rowCount, 2)}
                     </div>
                 </td>
-                <td class="p-2.5 text-center align-middle no-print">
+                <td class="p-2 text-center align-middle no-print">
                     <button onclick="deleteRow(${rowCount})" class="text-red-500 hover:text-red-700 p-1 rounded" title="Hapus">
                         <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
                             <path fill-rule="evenodd" d="M9 2a1 1 0 00-.894.553L7.382 4H4a1 1 0 000 2v10a2 2 0 002 2h8a2 2 0 002-2V6a1 1 0 100-2h-3.382l-.724-1.447A1 1 0 0011 2H9zM7 8a1 1 0 012 0v6a1 1 0 11-2 0V8zm4 0a1 1 0 012 0v6a1 1 0 11-2 0V8z" clip-rule="evenodd" />
@@ -208,7 +193,6 @@
 
         // Helper untuk menyiapkan tampilan bersih sebelum render JPG / PDF
         function prepareExportView() {
-            setPrintDate();
             const element = document.getElementById('reportArea');
 
             const noPrintElements = document.querySelectorAll('.no-print');
@@ -218,8 +202,8 @@
             const createdDivs = [];
             textareas.forEach(ta => {
                 const div = document.createElement('div');
-                div.className = 'text-slate-700 text-sm cell-text w-full pt-1 text-center';
-                div.style.minHeight = '40px';
+                div.className = 'text-slate-700 text-sm cell-text w-full pt-0.5 text-center';
+                div.style.minHeight = '24px';
                 div.innerText = ta.value || '-';
                 ta.style.display = 'none';
                 ta.parentNode.appendChild(div);
