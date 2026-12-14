@@ -25,14 +25,16 @@
             text-align: center !important;
         }
 
-        /* Mode Cetak Ekspor JPG / PDF */
-        .jpg-export-mode {
-            width: 800px !important;
-            max-width: 800px !important;
-            min-width: 800px !important;
+        /* Mode Cetak Ekspor A4 (Lebar 794px ≈ 210mm pada 96 DPI) */
+        .a4-export-mode {
+            width: 794px !important;
+            max-width: 794px !important;
+            min-width: 794px !important;
             margin: 0 auto !important;
             background-color: #ffffff !important;
-            padding: 30px !important;
+            padding: 32px 36px !important;
+            box-shadow: none !important;
+            border: none !important;
         }
     </style>
 </head>
@@ -191,7 +193,7 @@
             }
         }
 
-        // Helper untuk menyiapkan tampilan bersih sebelum render JPG / PDF
+        // Helper menyiapkan tampilan A4 bersih sebelum render JPG / PDF
         function prepareExportView() {
             const element = document.getElementById('reportArea');
 
@@ -210,10 +212,10 @@
                 createdDivs.push({ ta, div });
             });
 
-            element.classList.add('jpg-export-mode');
+            element.classList.add('a4-export-mode');
 
             return function restoreView() {
-                element.classList.remove('jpg-export-mode');
+                element.classList.remove('a4-export-mode');
                 noPrintElements.forEach(el => el.style.display = '');
                 createdDivs.forEach(item => {
                     item.ta.style.display = '';
@@ -222,7 +224,7 @@
             };
         }
 
-        // --- FUNGSI SIMPAN JPG ---
+        // --- FUNGSI SIMPAN JPG (Format Proporsional A4) ---
         function exportToJPG() {
             const element = document.getElementById('reportArea');
             const restoreView = prepareExportView();
@@ -232,17 +234,33 @@
                 useCORS: true,
                 backgroundColor: '#ffffff',
                 logging: false,
-                windowWidth: 800
+                windowWidth: 794
             }).then(canvas => {
+                // Membuat kanvas dengan rasio lebar:tinggi A4 (210 : 297)
+                // Jika tinggi konten lebih pendek dari 1 halaman A4, diberi ruang putih di bawah agar pas 1 lembar A4
+                const a4Ratio = 297 / 210;
+                const targetWidth = canvas.width;
+                const minA4Height = Math.round(targetWidth * a4Ratio);
+                const finalHeight = Math.max(canvas.height, minA4Height);
+
+                const a4Canvas = document.createElement('canvas');
+                a4Canvas.width = targetWidth;
+                a4Canvas.height = finalHeight;
+
+                const ctx = a4Canvas.getContext('2d');
+                ctx.fillStyle = '#ffffff';
+                ctx.fillRect(0, 0, a4Canvas.width, a4Canvas.height);
+                ctx.drawImage(canvas, 0, 0);
+
                 const link = document.createElement('a');
-                link.download = 'Laporan_Kegiatan.jpg';
-                link.href = canvas.toDataURL('image/jpeg', 0.95);
+                link.download = 'Laporan_Kegiatan_A4.jpg';
+                link.href = a4Canvas.toDataURL('image/jpeg', 0.95);
                 link.click();
                 restoreView();
             });
         }
 
-        // --- FUNGSI SAVE AS PDF ---
+        // --- FUNGSI SAVE AS PDF (Otomatis Ukuran A4) ---
         function exportToPDF() {
             const element = document.getElementById('reportArea');
             const restoreView = prepareExportView();
@@ -252,13 +270,13 @@
                 useCORS: true,
                 backgroundColor: '#ffffff',
                 logging: false,
-                windowWidth: 800
+                windowWidth: 794
             }).then(canvas => {
                 const { jsPDF } = window.jspdf;
                 const pdf = new jsPDF('p', 'mm', 'a4');
 
-                const pageWidth = pdf.internal.pageSize.getWidth();
-                const pageHeight = pdf.internal.pageSize.getHeight();
+                const pageWidth = pdf.internal.pageSize.getWidth();   // 210 mm
+                const pageHeight = pdf.internal.pageSize.getHeight(); // 297 mm
                 const margin = 10; // mm
                 const usableWidth = pageWidth - margin * 2;
                 const usableHeight = pageHeight - margin * 2;
@@ -270,17 +288,19 @@
                 let heightLeft = imgHeight;
                 let position = margin;
 
+                // Halaman pertama A4 (berlaku untuk 1, 2, maupun 3 baris)
                 pdf.addImage(imgData, 'JPEG', margin, position, imgWidth, imgHeight);
                 heightLeft -= usableHeight;
 
+                // Jika baris lebih banyak dan melebihi 1 halaman A4, lanjut ke halaman A4 berikutnya
                 while (heightLeft > 0) {
                     position = heightLeft - imgHeight + margin;
-                    pdf.addPage();
+                    pdf.addPage('a4', 'p');
                     pdf.addImage(imgData, 'JPEG', margin, position, imgWidth, imgHeight);
                     heightLeft -= usableHeight;
                 }
 
-                pdf.save('Laporan_Kegiatan.pdf');
+                pdf.save('Laporan_Kegiatan_A4.pdf');
                 restoreView();
             });
         }
