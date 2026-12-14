@@ -254,4 +254,76 @@
             });
 
             return function restoreView() {
-                element.classList
+                element.classList.remove('a4-export-mode');
+                noPrintElements.forEach(el => el.style.display = '');
+                createdDivs.forEach(item => {
+                    item.ta.style.display = '';
+                    item.div.remove();
+                });
+                prevBoxHeights.forEach(item => {
+                    item.box.style.height = item.height;
+                });
+            };
+        }
+
+        // --- FUNGSI SIMPAN JPG ---
+        function exportToJPG() {
+            const element = document.getElementById('reportArea');
+            const restoreView = prepareExportView();
+
+            html2canvas(element, {
+                scale: 2,
+                useCORS: true,
+                backgroundColor: '#ffffff',
+                logging: false,
+                windowWidth: 794
+            }).then(canvas => {
+                const link = document.createElement('a');
+                link.download = 'Laporan_Kegiatan_A4.jpg';
+                link.href = canvas.toDataURL('image/jpeg', 0.95);
+                link.click();
+                restoreView();
+            });
+        }
+
+        // --- FUNGSI SAVE AS PDF (Pas 1 Halaman A4 untuk 1-3 Baris) ---
+        function exportToPDF() {
+            const element = document.getElementById('reportArea');
+            const restoreView = prepareExportView();
+
+            html2canvas(element, {
+                scale: 2,
+                useCORS: true,
+                backgroundColor: '#ffffff',
+                logging: false,
+                windowWidth: 794
+            }).then(canvas => {
+                const { jsPDF } = window.jspdf;
+                const pdf = new jsPDF('p', 'mm', 'a4');
+
+                const pageWidth = pdf.internal.pageSize.getWidth();
+                const pageHeight = pdf.internal.pageSize.getHeight();
+                const margin = 10;
+                const usableWidth = pageWidth - margin * 2;
+                const usableHeight = pageHeight - margin * 2;
+
+                let imgWidth = usableWidth;
+                let imgHeight = (canvas.height * imgWidth) / canvas.width;
+
+                if (imgHeight > usableHeight) {
+                    const ratio = usableHeight / imgHeight;
+                    imgHeight = usableHeight;
+                    imgWidth = imgWidth * ratio;
+                }
+
+                const xOffset = margin + (usableWidth - imgWidth) / 2;
+                const imgData = canvas.toDataURL('image/jpeg', 0.95);
+
+                pdf.addImage(imgData, 'JPEG', xOffset, margin, imgWidth, imgHeight);
+                pdf.save('Laporan_Kegiatan_A4.pdf');
+                restoreView();
+            });
+        }
+    </script>
+</body>
+</html>
