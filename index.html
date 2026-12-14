@@ -48,4 +48,258 @@
                 </svg>
                 Tambah Baris
             </button>
-            <button onclick="exportToJPG()" class="bg
+            <button onclick="exportToJPG()" class="bg-amber-600 hover:bg-amber-700 text-white font-semibold py-2 px-4 rounded-lg shadow transition flex items-center gap-1 text-sm">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor">
+                    <path fill-rule="evenodd" d="M4 3a2 2 0 00-2 2v12a2 2 0 002 2h12a2 2 0 002-2V5a2 2 0 00-2-2H4zm12 12H4l4-8 3 6 2-4 3 6z" clip-rule="evenodd" />
+                </svg>
+                Simpan JPG
+            </button>
+            <button onclick="exportToPDF()" class="bg-rose-600 hover:bg-rose-700 text-white font-semibold py-2 px-4 rounded-lg shadow transition flex items-center gap-1 text-sm">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor">
+                    <path fill-rule="evenodd" d="M6 2a2 2 0 00-2 2v12a2 2 0 002 2h8a2 2 0 002-2V7.414A2 2 0 0015.414 6L12 2.586A2 2 0 0010.586 2H6zm5 6a1 1 0 10-2 0v3.586l-1.293-1.293a1 1 0 10-1.414 1.414l3 3a1 1 0 001.414 0l3-3a1 1 0 00-1.414-1.414L11 11.586V8z" clip-rule="evenodd" />
+                </svg>
+                Save as PDF
+            </button>
+        </div>
+    </div>
+
+    <!-- Area Dokumen Utama -->
+    <div class="max-w-4xl mx-auto overflow-x-auto pb-6">
+        <div id="reportArea" class="bg-white p-6 shadow-md border border-slate-200 rounded-sm">
+            
+            <!-- Header Dokumen -->
+            <div class="text-center mb-6 pb-4 border-b-2 border-slate-300">
+                <h2 class="text-2xl font-black uppercase tracking-wide text-slate-800">KEGIATAN</h2>
+                <p class="text-sm text-slate-500 mt-1">Dokumentasi dan Laporan Pelaksanaan Kegiatan</p>
+            </div>
+
+            <!-- Tabel Utama -->
+            <table class="w-full border-collapse border border-slate-300 text-sm">
+                <thead>
+                    <tr class="bg-slate-100 text-slate-700 uppercase text-xs tracking-wider">
+                        <th class="p-2.5 w-[7%] text-center">NO</th>
+                        <th class="p-2.5 w-[86%] text-center">DOKUMENTASI & KETERANGAN</th>
+                        <th class="p-2.5 w-[7%] text-center no-print">AKSI</th>
+                    </tr>
+                </thead>
+                <tbody id="tableBody">
+                    <!-- Baris ditambahkan dinamis -->
+                </tbody>
+            </table>
+
+            <!-- Footer Tanggal -->
+            <div class="mt-8 pt-4 border-t border-slate-200 text-right text-xs text-slate-400">
+                <p id="printDate"></p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let rowCount = 0;
+
+        document.addEventListener('DOMContentLoaded', function() {
+            addRow();
+            addRow();
+            setPrintDate();
+        });
+
+        function setPrintDate() {
+            const now = new Date();
+            const options = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit' };
+            const dateElement = document.getElementById('printDate');
+            if (dateElement) {
+                dateElement.innerText = 'Dicetak pada: ' + now.toLocaleDateString('id-ID', options);
+            }
+        }
+
+        function autoResizeTextarea(textarea) {
+            textarea.style.height = 'auto';
+            textarea.style.height = (textarea.scrollHeight) + 'px';
+        }
+
+        function createPhotoCardHTML(rowId, slotIndex) {
+            return `
+                <div class="flex flex-col justify-between gap-2.5 p-3 border border-slate-200 rounded-lg bg-slate-50/50">
+                    <!-- Bagian Foto (Mengikuti Rasio Asli) -->
+                    <div class="flex flex-col items-center justify-center gap-2">
+                        <div id="preview-container-${rowId}-${slotIndex}" class="hidden w-full flex justify-center">
+                            <img id="preview-${rowId}-${slotIndex}" class="w-full h-auto max-h-96 rounded shadow-sm object-contain border border-slate-200 bg-white" src="" alt="Dokumentasi">
+                        </div>
+                        <label class="no-print cursor-pointer bg-white hover:bg-slate-100 text-slate-600 text-xs font-medium py-2 px-3 rounded border border-slate-300 shadow-2xs transition text-center w-full">
+                            <span>📷 Pilih / Ambil Foto</span>
+                            <input type="file" accept="image/*" class="hidden" onchange="handleImageUpload(event, ${rowId}, ${slotIndex})">
+                        </label>
+                    </div>
+
+                    <!-- Bagian Keterangan di Bawah Foto -->
+                    <div class="w-full">
+                        <textarea id="text-${rowId}-${slotIndex}" oninput="autoResizeTextarea(this)" class="w-full min-h-[75px] p-2 bg-white border border-slate-200 rounded focus:ring-1 focus:ring-blue-500 outline-none resize-y text-slate-700 text-sm text-center cell-text" placeholder="Isikan keterangan kegiatan..."></textarea>
+                    </div>
+                </div>
+            `;
+        }
+
+        function addRow() {
+            rowCount++;
+            const tbody = document.getElementById('tableBody');
+            if (!tbody) return;
+
+            const tr = document.createElement('tr');
+            tr.className = "row-item";
+            tr.id = `row-${rowCount}`;
+
+            tr.innerHTML = `
+                <td class="p-2.5 text-center font-bold text-slate-700 row-number align-middle">
+                    ${tbody.children.length + 1}
+                </td>
+                <td class="p-3 align-top">
+                    <!-- 2 Kartu (Foto + Keterangan) Sejajar Kiri dan Kanan -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 w-full">
+                        ${createPhotoCardHTML(rowCount, 1)}
+                        ${createPhotoCardHTML(rowCount, 2)}
+                    </div>
+                </td>
+                <td class="p-2.5 text-center align-middle no-print">
+                    <button onclick="deleteRow(${rowCount})" class="text-red-500 hover:text-red-700 p-1 rounded" title="Hapus">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
+                            <path fill-rule="evenodd" d="M9 2a1 1 0 00-.894.553L7.382 4H4a1 1 0 000 2v10a2 2 0 002 2h8a2 2 0 002-2V6a1 1 0 100-2h-3.382l-.724-1.447A1 1 0 0011 2H9zM7 8a1 1 0 012 0v6a1 1 0 11-2 0V8zm4 0a1 1 0 012 0v6a1 1 0 11-2 0V8z" clip-rule="evenodd" />
+                        </svg>
+                    </button>
+                </td>
+            `;
+
+            tbody.appendChild(tr);
+            updateNumbers();
+        }
+
+        function deleteRow(id) {
+            const row = document.getElementById(`row-${id}`);
+            if (row) {
+                row.remove();
+                updateNumbers();
+            }
+        }
+
+        function updateNumbers() {
+            const rows = document.querySelectorAll('#tableBody tr');
+            rows.forEach((row, index) => {
+                const numberCell = row.querySelector('.row-number');
+                if (numberCell) {
+                    numberCell.innerText = index + 1;
+                }
+            });
+        }
+
+        function handleImageUpload(event, rowId, slotIndex) {
+            const file = event.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    const preview = document.getElementById(`preview-${rowId}-${slotIndex}`);
+                    const container = document.getElementById(`preview-container-${rowId}-${slotIndex}`);
+                    if (preview && container) {
+                        preview.src = e.target.result;
+                        container.classList.remove('hidden');
+                    }
+                };
+                reader.readAsDataURL(file);
+            }
+        }
+
+        // Helper untuk menyiapkan tampilan bersih sebelum render JPG / PDF
+        function prepareExportView() {
+            setPrintDate();
+            const element = document.getElementById('reportArea');
+
+            const noPrintElements = document.querySelectorAll('.no-print');
+            noPrintElements.forEach(el => el.style.display = 'none');
+
+            const textareas = document.querySelectorAll('textarea');
+            const createdDivs = [];
+            textareas.forEach(ta => {
+                const div = document.createElement('div');
+                div.className = 'text-slate-700 text-sm cell-text w-full pt-1 text-center';
+                div.style.minHeight = '40px';
+                div.innerText = ta.value || '-';
+                ta.style.display = 'none';
+                ta.parentNode.appendChild(div);
+                createdDivs.push({ ta, div });
+            });
+
+            element.classList.add('jpg-export-mode');
+
+            return function restoreView() {
+                element.classList.remove('jpg-export-mode');
+                noPrintElements.forEach(el => el.style.display = '');
+                createdDivs.forEach(item => {
+                    item.ta.style.display = '';
+                    item.div.remove();
+                });
+            };
+        }
+
+        // --- FUNGSI SIMPAN JPG ---
+        function exportToJPG() {
+            const element = document.getElementById('reportArea');
+            const restoreView = prepareExportView();
+
+            html2canvas(element, {
+                scale: 2,
+                useCORS: true,
+                backgroundColor: '#ffffff',
+                logging: false,
+                windowWidth: 800
+            }).then(canvas => {
+                const link = document.createElement('a');
+                link.download = 'Laporan_Kegiatan.jpg';
+                link.href = canvas.toDataURL('image/jpeg', 0.95);
+                link.click();
+                restoreView();
+            });
+        }
+
+        // --- FUNGSI SAVE AS PDF ---
+        function exportToPDF() {
+            const element = document.getElementById('reportArea');
+            const restoreView = prepareExportView();
+
+            html2canvas(element, {
+                scale: 2,
+                useCORS: true,
+                backgroundColor: '#ffffff',
+                logging: false,
+                windowWidth: 800
+            }).then(canvas => {
+                const { jsPDF } = window.jspdf;
+                const pdf = new jsPDF('p', 'mm', 'a4');
+
+                const pageWidth = pdf.internal.pageSize.getWidth();
+                const pageHeight = pdf.internal.pageSize.getHeight();
+                const margin = 10; // mm
+                const usableWidth = pageWidth - margin * 2;
+                const usableHeight = pageHeight - margin * 2;
+
+                const imgWidth = usableWidth;
+                const imgHeight = (canvas.height * imgWidth) / canvas.width;
+                const imgData = canvas.toDataURL('image/jpeg', 0.95);
+
+                let heightLeft = imgHeight;
+                let position = margin;
+
+                pdf.addImage(imgData, 'JPEG', margin, position, imgWidth, imgHeight);
+                heightLeft -= usableHeight;
+
+                while (heightLeft > 0) {
+                    position = heightLeft - imgHeight + margin;
+                    pdf.addPage();
+                    pdf.addImage(imgData, 'JPEG', margin, position, imgWidth, imgHeight);
+                    heightLeft -= usableHeight;
+                }
+
+                pdf.save('Laporan_Kegiatan.pdf');
+                restoreView();
+            });
+        }
+    </script>
+</body>
+</html>
